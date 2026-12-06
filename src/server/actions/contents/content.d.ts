@@ -36,7 +36,7 @@ interface ArticleResponse {
   updated_at: string;
   channel: Channel;
   reactions: any[];
-  reactions_count: any[];
+  reactions_count: number;
   status: "draft" | "published";
   is_bookmarked?: boolean;
 }

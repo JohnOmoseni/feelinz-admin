@@ -45,6 +45,7 @@ const Post = ({ setOpenModal }: PostProps) => {
       total: posts?.total ?? 0,
       current_page: posts?.current_page ?? posts?.links?.current_page ?? currentPage,
     }),
+    [posts, perPage, currentPage]
   );
 
   useEffect(() => {

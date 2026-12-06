@@ -56,13 +56,14 @@ export const postsColumn: ColumnDef<ArticleResponse>[] = [
     cell: ({ row }) => {
       const post = row.original;
       const created_at = post?.created_at ? dayjs(post.created_at).format("MMM D, YYYY") : "";
+      const reactionsCount = Number(post.reactions_count);
 
       return (
         <div className="flex-column items-end gap-1 whitespace-nowrap">
           <p className="font-semibold text-xs text-foreground">
-            {post.reactions_count ?? 0}{" "}
+            {reactionsCount ?? 0}{" "}
             <span className="font-normal text-grey">
-              {post.reactions_count === 1 ? "reaction" : "reactions"}
+              {reactionsCount === 1 ? "reaction" : "reactions"}
             </span>
           </p>
           <span className="font-medium text-xs text-grey">{created_at}</span>
