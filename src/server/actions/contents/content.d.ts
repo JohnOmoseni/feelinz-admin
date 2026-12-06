@@ -2,7 +2,7 @@ type MutateChannelParams = FormData;
 
 interface UpdateChannelParams {
   channel_id: string;
-  name: string;
+  formData: FormData;
 }
 
 interface ChannelResponse {

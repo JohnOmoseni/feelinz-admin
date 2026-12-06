@@ -1,5 +1,6 @@
 import FallbackLoader from "@/components/fallback/FallbackLoader";
 import CustomButton from "@/components/reuseables/CustomButton";
+import { ConfirmActionModal } from "@/components/reuseables/ConfirmActionModal";
 import useEmptyState from "@/hooks/useEmptyState";
 import dayjs from "dayjs";
 import SectionWrapper from "@/layouts/SectionWrapper";
@@ -34,7 +35,12 @@ function UserDetails() {
     isLoading: isFetchingUserMedia,
   } = useGetUserMedia(user_id!);
 
-  const [activeAction, setActiveAction] = useState<MutateUserActionType | null>(null);
+  const [pendingAction, setPendingAction] = useState<
+    | { kind: "mutate"; type: MutateUserActionType }
+    | { kind: "notify" }
+    | { kind: "delete" }
+    | null
+  >(null);
   const { mutateAsync: mutateUser, isPending } = useMutateUser();
   const { mutateAsync: notifyUser, isPending: isNotifying } = useNotifyUser();
   const { mutateAsync: deleteUser, isPending: isDeleting } = useDeleteUser();
@@ -46,35 +52,25 @@ function UserDetails() {
     error,
   });
 
-  const onMutateUser = async (user: UserResponse, type: MutateUserActionType) => {
-    setActiveAction(type);
-
-    const data = {
-      user_id: user.id,
-      email: user.email,
-      type,
-    };
+  const handleConfirmAction = async () => {
+    if (!pendingAction || !user) return;
 
     try {
-      await mutateUser(data);
-    } catch (err: any) {}
-  };
-
-  const onNotifyUser = async () => {
-    const data = {
-      user_id: user.id,
-      email: user.email,
-    };
-
-    try {
-      await notifyUser(data);
-    } catch (err: any) {}
-  };
-
-  const onDeleteUser = async () => {
-    try {
-      await deleteUser(user.id);
-    } catch (err: any) {}
+      if (pendingAction.kind === "notify") {
+        await notifyUser({ user_id: user.id, email: user.email });
+      } else if (pendingAction.kind === "delete") {
+        await deleteUser(user.id);
+      } else {
+        await mutateUser({
+          user_id: user.id,
+          email: user.email,
+          type: pendingAction.type,
+        });
+      }
+      setPendingAction(null);
+    } catch {
+      // Errors are handled by the mutation hooks' toast notifications
+    }
   };
 
   const userInfo = useMemo(() => {
@@ -188,37 +184,43 @@ function UserDetails() {
                 title={isApproved ? "Un-Approve" : "Approve"}
                 variant="badge"
                 size="badge"
-                className="bg-green-600"
-                onClick={() => onMutateUser(user, isApproved ? "Un-Approve" : "Approve")}
-                disabled={isPending && activeAction === (isApproved ? "Un-Approve" : "Approve")}
-                isLoading={isPending && activeAction === (isApproved ? "Un-Approve" : "Approve")}
+                className={isApproved ? "bg-amber-500 hover:bg-amber-600" : "bg-green-600 hover:bg-green-700"}
+                onClick={() =>
+                  setPendingAction({
+                    kind: "mutate",
+                    type: isApproved ? "Un-Approve" : "Approve",
+                  })
+                }
+                disabled={isPending || isNotifying || isDeleting}
               />
               <CustomButton
                 title={isSuspended ? "Un-Suspend" : "Suspend"}
                 size="badge"
                 variant="badge"
-                className="bg-secondary"
-                onClick={() => onMutateUser(user, isSuspended ? "Un-Suspend" : "Suspend")}
-                disabled={isPending && activeAction === (isSuspended ? "Un-Suspend" : "Suspend")}
-                isLoading={isPending && activeAction === (isSuspended ? "Un-Suspend" : "Suspend")}
+                className={isSuspended ? "bg-green-600 hover:bg-green-700" : "bg-secondary"}
+                onClick={() =>
+                  setPendingAction({
+                    kind: "mutate",
+                    type: isSuspended ? "Un-Suspend" : "Suspend",
+                  })
+                }
+                disabled={isPending || isNotifying || isDeleting}
               />
               <CustomButton
                 title={"Notify"}
                 variant="badge"
                 size="badge"
                 className="bg-accent"
-                onClick={() => onNotifyUser()}
-                disabled={isNotifying}
-                isLoading={isNotifying}
+                onClick={() => setPendingAction({ kind: "notify" })}
+                disabled={isPending || isNotifying || isDeleting}
               />
               <CustomButton
                 title={"Delete User"}
                 variant="badge"
                 size="badge"
-                className="bg-red-600"
-                onClick={() => onDeleteUser()}
-                disabled={isDeleting}
-                isLoading={isDeleting}
+                className="bg-red-600 hover:bg-red-700"
+                onClick={() => setPendingAction({ kind: "delete" })}
+                disabled={isPending || isNotifying || isDeleting}
               />
             </div>
 
@@ -294,6 +296,45 @@ function UserDetails() {
             )}
           </div>
         </div>
+      )}
+
+      {pendingAction && (
+        <ConfirmActionModal
+          open={Boolean(pendingAction)}
+          onClose={() => setPendingAction(null)}
+          onConfirm={handleConfirmAction}
+          title={
+            pendingAction.kind === "delete"
+              ? "Delete User"
+              : pendingAction.kind === "notify"
+                ? "Notify User"
+                : `${pendingAction.type} User`
+          }
+          description={
+            pendingAction.kind === "delete"
+              ? `Are you sure you want to permanently delete ${userInfo.fullName}? This action cannot be undone.`
+              : pendingAction.kind === "notify"
+                ? `Send a notification email to ${userInfo.fullName}?`
+                : `Are you sure you want to ${pendingAction.type.toLowerCase()} ${userInfo.fullName}?`
+          }
+          confirmLabel={
+            pendingAction.kind === "delete"
+              ? "Delete User"
+              : pendingAction.kind === "notify"
+                ? "Send Notification"
+                : pendingAction.type
+          }
+          variant={
+            pendingAction.kind === "delete" ||
+            (pendingAction.kind === "mutate" && pendingAction.type === "Suspend")
+              ? "danger"
+              : pendingAction.kind === "notify" ||
+                  (pendingAction.kind === "mutate" && pendingAction.type === "Un-Approve")
+                ? "warning"
+                : "success"
+          }
+          isPending={isPending || isNotifying || isDeleting}
+        />
       )}
     </SectionWrapper>
   );

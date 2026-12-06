@@ -3,6 +3,7 @@ import { staffApi } from "@/server/actions/staffs";
 import { useMutation, UseMutationResult, useQueryClient } from "@tanstack/react-query";
 import { showToast } from "@/lib/utils";
 import { extractErrorMessage } from "@/lib/errorUtils";
+import dayjs from "dayjs";
 
 // STAFFS ----------------------------------------------------------------
 export const useGetAllStaff = () => {
@@ -10,6 +11,23 @@ export const useGetAllStaff = () => {
     queryKey: ["staffs"],
     queryFn: () => staffApi.getAllStaff(),
     retry: false,
+    select: (data): GetAllStaffType[] => {
+      const list = Array.isArray(data?.data) ? data.data : [];
+      return list.map((item: any) => ({
+        userId: item.id || item.userId,
+        name:
+          item.full_name ||
+          item.name ||
+          [item.first_name, item.last_name].filter(Boolean).join(" ") ||
+          "Unknown",
+        email: item.email || "-",
+        roleName: item.roles?.[0]?.name || item.roleName || item.role || "-",
+        dateAdded: item.created_at
+          ? dayjs(item.created_at).format("MMM D, YYYY")
+          : item.dateAdded || "-",
+        status: item.status,
+      }));
+    },
   });
 };
 
@@ -20,8 +38,12 @@ export const useActivateStaff = (): UseMutationResult<any, unknown, SELECTEDTYPE
 
   return useMutation({
     mutationFn: (selectedIds: SELECTEDTYPE) => staffApi.activateStaff(selectedIds),
-    onError: (error) => console.error("[Activate Staff Error]", error),
-    onSuccess: (_values) => {
+    onError: (error) => {
+      const message = extractErrorMessage(error, "Failed to activate admin");
+      showToast("error", message);
+    },
+    onSuccess: (data) => {
+      showToast("success", data?.message || "Admin(s) activated successfully");
       queryClient.invalidateQueries({ queryKey: ["staffs"] });
     },
   });
@@ -33,8 +55,12 @@ export const useDeactivateStaff = (): UseMutationResult<any, unknown, SELECTEDTY
 
   return useMutation({
     mutationFn: (selectedIds: SELECTEDTYPE) => staffApi.deactivateStaff(selectedIds),
-    onError: (error) => console.error("[Deactivate Staff Error]", error),
-    onSuccess: (_values) => {
+    onError: (error) => {
+      const message = extractErrorMessage(error, "Failed to deactivate admin");
+      showToast("error", message);
+    },
+    onSuccess: (data) => {
+      showToast("success", data?.message || "Admin(s) deactivated successfully");
       queryClient.invalidateQueries({ queryKey: ["staffs"] });
     },
   });
@@ -46,8 +72,12 @@ export const useDeleteStaff = () => {
 
   return useMutation({
     mutationFn: (selectedIds: SELECTEDTYPE) => staffApi.deleteStaff(selectedIds),
-    onError: (error) => console.error("[Error deleting Staff]", error),
-    onSuccess: (_values) => {
+    onError: (error) => {
+      const message = extractErrorMessage(error, "Failed to delete admin");
+      showToast("error", message);
+    },
+    onSuccess: (data) => {
+      showToast("success", data?.message || "Admin(s) deleted successfully");
       queryClient.invalidateQueries({ queryKey: ["staffs"] });
     },
   });

@@ -65,10 +65,11 @@ const createChannel = async (payload: MutateChannelParams): Promise<AxiosRespons
 };
 
 const updateChannel = async (params: UpdateChannelParams): Promise<AxiosResponse["data"]> => {
-  const { channel_id, ...payload } = params;
+  const { channel_id, formData } = params;
 
   try {
-    const response = await api.put(`/channel/${channel_id}`, payload);
+    const response = await api.post(`/channel/${channel_id}`, formData);
+    // const response = await api.put(`/channel/${channel_id}?_method=PUT`, payload);
 
     return response.data;
   } catch (error) {

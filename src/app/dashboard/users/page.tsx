@@ -54,20 +54,54 @@ function Users() {
     return usersArray;
   }, [users]);
 
+  const stats = useMemo(() => {
+    const total = tableData.length;
+    const active = tableData.filter((u: any) => u?.status?.toLowerCase() === "active").length;
+    const pending = tableData.filter((u: any) => u?.status?.toLowerCase() === "inactive").length;
+    const suspended = tableData.filter((u: any) => {
+      const s = u?.status?.toLowerCase();
+      return s === "suspended" || s === "banned";
+    }).length;
+    return { total, active, pending, suspended };
+  }, [tableData]);
+
   return (
     <>
       <SectionWrapper headerTitle={"Users"}>
-        <TableGlobalSearch
-          globalValue={globalFilter}
-          placeholder="Search users by email address..."
-          onInputChange={(value: string) => setGlobalFilter(value)}
-        />
+        <div className="flex-column gap-5">
+          {/* KPI Summary */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+            <div className="rounded-lg border border-border bg-background px-4 py-3 shadow-xs">
+              <p className="text-xs font-medium text-grey">Total Users</p>
+              <p className="mt-1 text-2xl font-bold text-foreground">{stats.total}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-background px-4 py-3 shadow-xs">
+              <p className="text-xs font-medium text-grey">Active</p>
+              <p className="mt-1 text-2xl font-bold text-green-600">{stats.active}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-background px-4 py-3 shadow-xs">
+              <p className="text-xs font-medium text-grey">Pending Approval</p>
+              <p className="mt-1 text-2xl font-bold text-amber-600">{stats.pending}</p>
+            </div>
+            <div className="rounded-lg border border-border bg-background px-4 py-3 shadow-xs">
+              <p className="text-xs font-medium text-grey">Suspended</p>
+              <p className="mt-1 text-2xl font-bold text-red-600">{stats.suspended}</p>
+            </div>
+          </div>
 
-        <div className="row-flex-start mt-3 gap-4 w-fit border-b border-border-100">
-          <SlidingTabs activeTab={activeTab} changeTab={changeTab} tabIDs={tabIDs} />
-        </div>
+          <TableGlobalSearch
+            globalValue={globalFilter}
+            placeholder="Search users by email address..."
+            onInputChange={(value: string) => {
+              setGlobalFilter(value);
+              setPageIndex(0);
+            }}
+          />
 
-        <div className="mt-6">
+          <div className="row-flex-start gap-4 w-fit border-b border-border-100">
+            <SlidingTabs activeTab={activeTab} changeTab={changeTab} tabIDs={tabIDs} />
+          </div>
+
           <DataTable
             columns={usersColumn}
             tableData={tableData}

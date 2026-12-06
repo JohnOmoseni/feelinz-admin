@@ -39,20 +39,33 @@ function ChannelCard({
         <p className="text-xs text-grey">{created_at}</p>
       </div>
 
-      <div className="flex-column gap-y-1.5">
-        <EditIcon
-          className="size-4 cursor-pointer"
+      <div className="flex-column gap-y-1">
+        <button
+          type="button"
+          title="Edit channel"
+          aria-label="Edit channel"
+          className="rounded p-1 hover:bg-background-100 transition cursor-pointer"
           onClick={() => {
             setActiveChannel(channel);
             setOpenModal("edit-channel");
           }}
-        />
+        >
+          <EditIcon className="size-4" />
+        </button>
 
         <ConfirmDelete
           onDeleteClick={onDeleteChannel}
           isPending={isDeletingChannel}
-          title="this channel"
-          trigger={<TrashIcon className="size-4 text-red-600 stroke-2 cursor-pointer" />}
+          title={name ? `"${name}"` : "this channel"}
+          trigger={
+            <span
+              title="Delete channel"
+              aria-label="Delete channel"
+              className="inline-flex rounded p-1 hover:bg-red-50 transition cursor-pointer"
+            >
+              <TrashIcon className="size-4 text-red-600 stroke-2" />
+            </span>
+          }
         />
       </div>
     </div>

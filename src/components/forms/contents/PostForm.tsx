@@ -193,6 +193,7 @@ const PostForm = ({ type = "create", article, closeModal }: PostFormProps) => {
           renderSkeleton={() => (
             <Dropzone
               name="image"
+              initialPreview={article?.image || null}
               onFileChange={(files: FileList) => {
                 setFieldValue("image", files?.[0]);
                 setSelectedFiles(files);

@@ -14,7 +14,7 @@ const getAllArticles = async ({
 }): Promise<PaginatedResponse> => {
   try {
     const endpoint = query ? "/explore/search" : "/explore";
-    const params = query ? { page, query } : { page, pageSize: perPage };
+    const params = query ? { page, pageSize: perPage, query } : { page, pageSize: perPage };
 
     const response: AxiosResponse<PaginatedResponse> = await api.get(endpoint, {
       params,

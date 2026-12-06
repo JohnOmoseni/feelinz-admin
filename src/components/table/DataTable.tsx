@@ -9,7 +9,14 @@ import {
   ColumnFiltersState,
   getPaginationRowModel,
 } from "@tanstack/react-table";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ReactNode, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { TablePaginate } from "./TablePaginate";
@@ -34,14 +41,16 @@ export function DataTable<TData, TValue>({
   columnFilters,
   globalFilter,
   setSelectedRows,
+  hidePageCountDropdown,
   emptyState,
   isLoading,
-  pageIndex = 4,
+  pageIndex = 0,
   setPageIndex,
 }: DataTableProps<TData, TValue>) {
   const [data, setData] = useState(tableData);
   const [sorting, setSorting] = useState<ColumnSort[]>([]);
   const [rowSelection, setRowSelection] = useState({});
+  const [pageSize, setPageSize] = useState(10);
 
   useEffect(() => {
     setData(tableData);
@@ -57,7 +66,7 @@ export function DataTable<TData, TValue>({
       globalFilter,
       pagination: {
         pageIndex,
-        pageSize: 10,
+        pageSize,
       },
     },
     getFilteredRowModel: getFilteredRowModel(),
@@ -68,10 +77,9 @@ export function DataTable<TData, TValue>({
     onRowSelectionChange: setRowSelection,
     onPaginationChange: (updater) => {
       const newState =
-        typeof updater === "function"
-          ? updater({ pageIndex, pageSize: table.getState().pagination.pageSize })
-          : updater;
-      setPageIndex?.(newState.pageIndex); // Update parent state
+      typeof updater === "function" ? updater({ pageIndex, pageSize }) : updater;
+      setPageIndex?.(newState.pageIndex);
+      setPageSize(newState.pageSize);
     },
     autoResetPageIndex: false,
   });
@@ -89,6 +97,25 @@ export function DataTable<TData, TValue>({
     <div className="flex-column gap-4">
       <div className="data-table">
         <Table className="remove-scrollbar min-h-[100px] overflow-x-auto rounded-sm">
+          <TableHeader className="bg-background-100/50">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow
+                key={headerGroup.id}
+                className="border-b border-border hover:bg-transparent"
+              >
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className="h-10 px-4 text-xs font-semibold uppercase tracking-wide text-foreground-100"
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
@@ -121,7 +148,7 @@ export function DataTable<TData, TValue>({
         </Table>
       </div>
 
-      <TablePaginate table={table} />
+      <TablePaginate table={table} hidePageCountDropdown={hidePageCountDropdown} />
     </div>
   );
 }

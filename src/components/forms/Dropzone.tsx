@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useDropzone } from "react-dropzone";
 import CustomButton from "../reuseables/CustomButton";
 
@@ -7,7 +7,7 @@ const basicStyles = {
   display: "flex",
   alignItems: "center",
   justifyContent: "center",
-  padding: "3em 1em",
+  padding: "2em 1em",
   borderWidth: "1px",
   borderStyle: "dashed",
   borderColor: "#ddd",
@@ -16,7 +16,7 @@ const basicStyles = {
   width: "100%",
   marginInline: "4px",
   marginTop: "10px",
-  minHeight: "min(30vh, 200px)",
+  minHeight: "min(40vh, 400px)",
   outline: "none",
   borderRadius: "8px",
   transition: "border .24s ease-in",
@@ -40,28 +40,41 @@ const rejectStyle = {
 type Props = {
   name?: string;
   accept?: string;
+  initialPreview?: string | null;
   onFileChange?: (files: FileList) => void;
 };
 
-export default function Dropzone({ onFileChange }: Props) {
-  const fileInputRef = useRef<HTMLInputElement>(null);
+export default function Dropzone({ initialPreview, onFileChange }: Props) {
   const [files, setFiles] = useState<FileList | null>(null);
-  const [_preview, setPreview] = useState<string | ArrayBuffer | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(initialPreview || null);
 
-  const onDrop = useCallback((acceptedFiles: any) => {
-    const file = new FileReader();
-    file.onload = () => {
-      setPreview(file?.result);
-    };
-    setFiles(acceptedFiles);
-    onFileChange?.(acceptedFiles);
-  }, []);
+  useEffect(() => {
+    if (!files || files.length === 0) {
+      setPreviewUrl(initialPreview || null);
+    }
+  }, [initialPreview, files]);
+
+  useEffect(() => {
+    if (!files || files.length === 0) return;
+    const objectUrl = URL.createObjectURL(files[0]);
+    setPreviewUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [files]);
+
+  const onDrop = useCallback(
+    (acceptedFiles: any) => {
+      if (!acceptedFiles?.length) return;
+      setFiles(acceptedFiles);
+      onFileChange?.(acceptedFiles);
+    },
+    [onFileChange]
+  );
 
   const { getRootProps, getInputProps, isDragActive, isDragAccept, isDragReject, isFocused } =
     useDropzone({
       onDrop,
       accept: {
-        "image/*": [], // Accepts all image types (e.g., .jpg, .jpeg, .png, .svg, .gif)
+        "image/*": [],
       },
     });
 
@@ -73,12 +86,6 @@ export default function Dropzone({ onFileChange }: Props) {
       ...(isDragReject ? rejectStyle : {}),
     } as const;
   }, [isFocused, isDragAccept, isDragReject]);
-
-  const handleButtonClick = () => {
-    if (fileInputRef.current) {
-      fileInputRef.current.click();
-    }
-  };
 
   return (
     <div
@@ -100,23 +107,37 @@ export default function Dropzone({ onFileChange }: Props) {
           columnFill: "balance",
         }}
       />
+
+      {previewUrl && (
+        <div className="mb-3 flex flex-col items-center gap-1.5">
+          <img
+            src={previewUrl}
+            alt="Image preview"
+            className="max-h-40 w-auto rounded-md object-contain shadow-sm"
+          />
+          {files && files.length > 0 && (
+            <p className="text-center text-xs text-foreground-100">{files[0]?.name}</p>
+          )}
+        </div>
+      )}
+
       {isDragActive ? (
-        <p className="text-center">Drag the files here....</p>
-      ) : (files?.length as number) > 0 ? (
-        Array.from(files as FileList)?.map((file, idx) => (
-          <p key={idx} className="text-center text-base">
-            {file?.name}
-          </p>
-        ))
+        <p className="text-center">Drop the image here...</p>
+      ) : previewUrl ? (
+        <p className="text-center text-sm">Drag and drop or click to replace image</p>
       ) : (
         <p className="text-center">Drag and drop here or click to select the files</p>
       )}
 
-      <p className="text-grey text-center px-2 pt-4 text-sm">
+      <p className="text-grey text-center px-2 pt-2 text-sm">
         Supported files type: .jpg, .jpeg, .png, .gif
       </p>
 
-      <CustomButton title="Select File" className="mt-4" onClick={handleButtonClick} />
+      <CustomButton
+        type="button"
+        title={previewUrl ? "Change Image" : "Select File"}
+        className="mt-4"
+      />
     </div>
   );
 }

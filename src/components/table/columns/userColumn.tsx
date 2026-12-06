@@ -7,26 +7,27 @@ import { StatusType } from "@/types";
 export const usersColumn: ColumnDef<UserResponse>[] = [
   {
     id: "profile_pic",
+    header: "Verification Photos",
     cell: ({ row }) => {
       const userInfo = row.original;
       const profile_pic = userInfo?.avatar;
       const selfie_pic = userInfo?.selfie;
       return (
-        <div className="grid grid-cols-[1fr_1fr] w-full gap-4">
-          <div className="flex-column justify-between gap-1.5 w-full">
-            <label className="">Profile Picture</label>
+        <div className="grid grid-cols-2 gap-3 min-w-[260px] max-w-[340px]">
+          <div className="flex-column gap-1.5">
+            <span className="text-xs font-medium text-grey">Profile Picture</span>
             <img
               src={profile_pic || fallback_profile}
-              alt=""
-              className="rounded-md min-w-[160px] size-[160px] object-cover"
+              alt={`${userInfo?.first_name || "User"} profile`}
+              className="rounded-lg border border-border-100 w-full aspect-square max-w-[150px] object-cover bg-background-100"
             />
           </div>
-          <div className="flex-column justify-between gap-1.5 w-full">
-            <label className="">Selfie Photo</label>
+          <div className="flex-column gap-1.5">
+            <span className="text-xs font-medium text-grey">Selfie Photo</span>
             <img
               src={selfie_pic || fallback_profile}
-              alt=""
-              className="rounded-md min-w-[160px] size-[160px] object-cover"
+              alt={`${userInfo?.first_name || "User"} selfie`}
+              className="rounded-lg border border-border-100 w-full aspect-square max-w-[150px] object-cover bg-background-100"
             />
           </div>
         </div>
@@ -35,6 +36,7 @@ export const usersColumn: ColumnDef<UserResponse>[] = [
   },
   {
     accessorKey: "email",
+    header: "User & Actions",
     cell: ({ row }) => {
       const userInfo = row.original;
 
@@ -43,6 +45,7 @@ export const usersColumn: ColumnDef<UserResponse>[] = [
   },
   {
     accessorKey: "status",
+    header: "Status",
     cell: ({ row }) => {
       const status = row.original.status as StatusType;
 
@@ -50,10 +53,12 @@ export const usersColumn: ColumnDef<UserResponse>[] = [
     },
     enableColumnFilter: true,
     filterFn: (row, columnId, filterValue) => {
-      const status = row.getValue(columnId) as string;
-      if (filterValue.toLowerCase() === "all") return true;
+      const status = (row.getValue(columnId) as string)?.toLowerCase();
+      const target = String(filterValue || "").toLowerCase();
+      if (target === "all") return true;
+      if (target === "banned") return status === "banned" || status === "suspended";
 
-      return status?.toLowerCase() === filterValue.toLowerCase();
+      return status === target;
     },
   },
 ];

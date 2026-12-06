@@ -43,6 +43,7 @@ export const PostTableAction = ({ article }: { article: ArticleResponse }) => {
                 <ConfirmDelete
                   onDeleteClick={() => handleItemClick(index, item?.showLoader)}
                   isPending={isDeletingArticle}
+                  title={article?.title ? `"${article.title}"` : "this post"}
                   trigger={
                     <span className="popover-item">
                       {item?.icon && <item.icon className="size-5 font-semibold" />}

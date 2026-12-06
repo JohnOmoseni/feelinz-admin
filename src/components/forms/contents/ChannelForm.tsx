@@ -22,11 +22,13 @@ const ChannelForm = ({ type = "create", channel, closeModal }: ChannelFormProps)
   const onSubmit = async (values: any) => {
     const formData = new FormData();
     formData.append("name", values.channel_name);
-    formData.append("image", values.profile_pic);
+    if (values.profile_pic instanceof File) {
+      formData.append("image", values.profile_pic);
+    }
 
     try {
       if (type === "edit" && channel) {
-        await editChannel({ channel_id: String(channel.id), name: values.channel_name });
+        await editChannel({ channel_id: String(channel.id), formData });
       } else {
         await createChannel(formData);
       }
@@ -101,6 +103,7 @@ const ChannelForm = ({ type = "create", channel, closeModal }: ChannelFormProps)
           renderSkeleton={() => (
             <Dropzone
               name="profile_pic"
+              initialPreview={channel?.image || null}
               onFileChange={(files: FileList) => {
                 setFieldValue("profile_pic", files?.[0]);
                 setSelectedFiles(files);

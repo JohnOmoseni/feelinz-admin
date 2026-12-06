@@ -86,7 +86,7 @@ export const useEditChannel = () => {
     onSuccess: (data) => {
       const message = data?.message || "";
       queryClient.invalidateQueries({
-        queryKey: ["channels", "infinite"],
+        queryKey: ["channels"],
       });
       showToast("success", message);
     },

@@ -40,12 +40,11 @@ const Post = ({ setOpenModal }: PostProps) => {
   const paginationMeta = useMemo(
     () => ({
       last_page: posts?.last_page ?? 1,
-      per_page: posts?.per_page ?? 10,
+      per_page: Number(posts?.per_page ?? perPage),
       to: posts?.to ?? 0,
       total: posts?.total ?? 0,
-      current_page: posts?.links?.current_page ?? currentPage,
+      current_page: posts?.current_page ?? posts?.links?.current_page ?? currentPage,
     }),
-    [posts]
   );
 
   useEffect(() => {
@@ -75,7 +74,10 @@ const Post = ({ setOpenModal }: PostProps) => {
         <TableGlobalSearch
           globalValue={globalFilter || ""}
           placeholder="Search Posts"
-          onInputChange={(value: string) => setGlobalFilter(value)}
+          onInputChange={(value: string) => {
+            setGlobalFilter(value);
+            setCurrentPage(1);
+          }}
         />
 
         <div className="row-flex gap-4">

@@ -8,7 +8,14 @@ import {
   ColumnSort,
   ColumnFiltersState,
 } from "@tanstack/react-table";
-import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { ReactNode, useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { ServerSideTablePagination } from "./TablePaginate";
@@ -78,6 +85,25 @@ export default function ServerSideTable<TData, TValue>({
     <div className="flex-column gap-4 pb-6">
       <div className="data-table">
         <Table className="remove-scrollbar min-h-[100px] overflow-x-auto rounded-sm">
+          <TableHeader className="bg-background-100/50">
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow
+                key={headerGroup.id}
+                className="border-b border-border hover:bg-transparent"
+              >
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className="h-10 px-4 text-xs font-semibold uppercase tracking-wide text-foreground-100"
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(header.column.columnDef.header, header.getContext())}
+                  </TableHead>
+                ))}
+              </TableRow>
+            ))}
+          </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
@@ -116,6 +142,7 @@ export default function ServerSideTable<TData, TValue>({
           onPageSizeChange: paginationMeta.onPageSizeChange,
           last_page: paginationMeta.last_page,
           current_page: paginationMeta.current_page,
+          pageSize: paginationMeta.pageSize,
           total: paginationMeta.total,
         }}
         table={table}
