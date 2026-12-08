@@ -112,7 +112,7 @@ export default function Dropzone({ initialPreview, onFileChange }: Props) {
         <div className="mb-3 flex flex-col items-center gap-1.5">
           <img
             src={previewUrl}
-            alt="Image preview"
+            alt="Preview"
             className="max-h-40 w-auto rounded-md object-contain shadow-sm"
           />
           {files && files.length > 0 && (
